@@ -560,13 +560,17 @@ function swPage(name,btn){
 
 // ── Fetch ──
 async function fetchCoins(){
+  collectInvInputs();
   const ids=S.coins.map(x=>x.id).filter(Boolean).join(',');
-  if(!ids)return;
+  if(!ids){toast('코인 ID를 입력 후 저장해주세요');return;}
   try{
     const res=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=krw`);
     const data=await res.json();
-    S.coins.forEach((x,i)=>{if(x.id&&data[x.id])S.coins[i].curPrice=data[x.id].krw;});
-  }catch(e){}
+    let ok=0;
+    S.coins.forEach((x,i)=>{if(x.id&&data[x.id]){S.coins[i].curPrice=data[x.id].krw;ok++;}});
+    if(ok>0)toast(`코인 ${ok}개 가격 업데이트 완료 ✓`);
+    else toast('코인 조회 실패. ID를 확인해주세요 (예: bitcoin)');
+  }catch(e){toast('코인 조회 실패. 네트워크를 확인해주세요.');}
 }
 async function fetchUS(){
   const key=S.finnhubKey||document.getElementById('finnhub-key')?.value;
@@ -615,11 +619,11 @@ function renderCoinRows(){
     const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
     const cost=Math.round(qty*buy/10000),val=Math.round(qty*cur/10000);
     const ret=cost&&val?(val-cost)/cost*100:null;
-    return`<div class="invest-row">
+    return`<div class="invest-row" data-type="coin" data-i="${i}">
       <div class="invest-row-top">
         <div>
           <div class="row-item-name">${x.name||'코인'}</div>
-          <div style="font-size:11px;color:var(--t2);">ID: <input value="${x.id||''}" placeholder="bitcoin" onblur="updI('coins',${i},'id',this.value)" style="background:none;border:none;color:var(--t2);font-size:11px;width:90px;padding:0;outline:none;"></div>
+          <div style="font-size:11px;color:var(--t2);">현재가: ${cur?Math.round(cur).toLocaleString()+'원':'업데이트 필요'}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span class="${ret===null?'muted':ret>=0?'pos':'neg'}" style="font-size:14px;font-weight:600;">${ret===null?'—':fmtP(ret)}</span>
@@ -627,10 +631,10 @@ function renderCoinRows(){
         </div>
       </div>
       <div class="invest-row-inputs">
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="비트코인" onblur="updI('coins',${i},'name',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량</div><input type="number" value="${x.qty||''}" placeholder="0" onblur="updI('coins',${i},'qty',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가 (₩)</div><input type="number" value="${x.buyPrice||''}" placeholder="0" onblur="updI('coins',${i},'buyPrice',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">현재가 (₩)</div><div style="font-size:13px;font-weight:500;padding:10px 12px;background:var(--bg3);border-radius:var(--r-sm);">${cur?Math.round(cur).toLocaleString():'—'}</div></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input class="inv-inp" data-f="name" value="${x.name||''}" placeholder="비트코인"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">CoinGecko ID</div><input class="inv-inp" data-f="id" value="${x.id||''}" placeholder="bitcoin"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량</div><input type="number" class="inv-inp" data-f="qty" value="${x.qty||''}" placeholder="0"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가 (₩)</div><input type="number" class="inv-inp" data-f="buyPrice" value="${x.buyPrice||''}" placeholder="0"></div>
       </div>
       <div class="invest-row-prices">
         <span class="muted">매입 ${fmt(cost)}</span>
@@ -646,19 +650,19 @@ function renderUSRows(){
     const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
     const cost=Math.round(qty*buy*rv/10000),val=Math.round(qty*cur*rv/10000);
     const ret=cost&&val?(val-cost)/cost*100:null;
-    return`<div class="invest-row">
+    return`<div class="invest-row" data-type="us" data-i="${i}">
       <div class="invest-row-top">
-        <div><div class="row-item-name">${x.name||x.ticker||'미국주식'}</div><div style="font-size:11px;color:var(--t2);">현재가: ${cur?'$'+cur.toFixed(2):'—'}</div></div>
+        <div><div class="row-item-name">${x.name||x.ticker||'미국주식'}</div><div style="font-size:11px;color:var(--t2);">현재가: ${cur?'$'+cur.toFixed(2):'업데이트 필요'}</div></div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span class="${ret===null?'muted':ret>=0?'pos':'neg'}" style="font-size:14px;font-weight:600;">${ret===null?'—':fmtP(ret)}</span>
           <button class="btn-del" onclick="delR('us',${i})">×</button>
         </div>
       </div>
       <div class="invest-row-inputs">
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="Apple" onblur="updI('us',${i},'name',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">티커</div><input value="${x.ticker||''}" placeholder="AAPL" onblur="updI('us',${i},'ticker',this.value.toUpperCase())" style="text-transform:uppercase;"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" value="${x.qty||''}" placeholder="0" onblur="updI('us',${i},'qty',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가($)</div><input type="number" value="${x.buyPrice||''}" placeholder="0" onblur="updI('us',${i},'buyPrice',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input class="inv-inp" data-f="name" value="${x.name||''}" placeholder="Apple"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">티커</div><input class="inv-inp" data-f="ticker" value="${x.ticker||''}" placeholder="AAPL" style="text-transform:uppercase;"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" class="inv-inp" data-f="qty" value="${x.qty||''}" placeholder="0"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가($)</div><input type="number" class="inv-inp" data-f="buyPrice" value="${x.buyPrice||''}" placeholder="0"></div>
       </div>
       <div class="invest-row-prices">
         <span class="muted">매입 ${fmt(cost)}</span>
@@ -673,7 +677,7 @@ function renderKRRows(){
     const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
     const cost=Math.round(qty*buy/10000),val=Math.round(qty*cur/10000);
     const ret=cost&&val?(val-cost)/cost*100:null;
-    return`<div class="invest-row">
+    return`<div class="invest-row" data-type="kr" data-i="${i}">
       <div class="invest-row-top">
         <div><div class="row-item-name">${x.name||'한국주식'}</div><div style="font-size:11px;color:var(--t2);">${x.code||'종목코드'}</div></div>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -682,10 +686,10 @@ function renderKRRows(){
         </div>
       </div>
       <div class="invest-row-inputs">
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="삼성전자" onblur="updI('kr',${i},'name',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목코드</div><input value="${x.code||''}" placeholder="005930" onblur="updI('kr',${i},'code',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" value="${x.qty||''}" placeholder="0" onblur="updI('kr',${i},'qty',this.value)"></div>
-        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">현재가(₩) 직접입력</div><input type="number" value="${x.curPrice||''}" placeholder="0" onblur="updI('kr',${i},'curPrice',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input class="inv-inp" data-f="name" value="${x.name||''}" placeholder="삼성전자"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목코드</div><input class="inv-inp" data-f="code" value="${x.code||''}" placeholder="005930"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" class="inv-inp" data-f="qty" value="${x.qty||''}" placeholder="0"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">현재가(₩) 직접입력</div><input type="number" class="inv-inp" data-f="curPrice" value="${x.curPrice||''}" placeholder="0"></div>
       </div>
       <div class="invest-row-prices">
         <span class="muted">매입가 ${buy?buy.toLocaleString()+'원':'—'} | 매입 ${fmt(cost)}</span>
@@ -721,7 +725,28 @@ function renderInvSummary(){
 function updI(arr,i,f,v){S[arr][i][f]=v;renderInvSummary();}
 function addR(type){if(type==='coins')S.coins.push({name:'',id:'',qty:'',buyPrice:'',curPrice:''});else if(type==='us')S.us.push({name:'',ticker:'',qty:'',buyPrice:'',curPrice:''});else S.kr.push({name:'',code:'',qty:'',buyPrice:'',curPrice:''});renderInvPage();}
 function delR(arr,i){S[arr].splice(i,1);renderInvPage();}
-function saveInv(){S.usdRate=parseFloat(document.getElementById('usd-rate')?.value)||1380;persist();toast('투자 종목 저장 완료 ✓');}
+
+function collectInvInputs(){
+  document.querySelectorAll('.invest-row').forEach(row=>{
+    const type=row.dataset.type;
+    const i=parseInt(row.dataset.i);
+    if(!type||isNaN(i))return;
+    const arr=type==='coin'?'coins':type==='us'?'us':'kr';
+    row.querySelectorAll('.inv-inp').forEach(inp=>{
+      const f=inp.dataset.f;
+      if(f&&S[arr]&&S[arr][i]!==undefined)S[arr][i][f]=inp.value;
+    });
+  });
+}
+
+function saveInv(){
+  collectInvInputs();
+  S.usdRate=parseFloat(document.getElementById('usd-rate')?.value)||1380;
+  const fk=document.getElementById('finnhub-key');
+  if(fk&&fk.value)S.finnhubKey=fk.value;
+  persist();
+  toast('저장 완료 ✓ 업데이트 버튼을 눌러주세요');
+}
 
 // ── Dashboard ──
 function renderDash(){
