@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FI 대시보드">
+<title>경제적 자유 대시보드</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600&display=swap');
+
+:root {
+  --bg0: #0f0f0e;
+  --bg1: #1a1a18;
+  --bg2: #242422;
+  --bg3: #2e2e2b;
+  --t1: #f0f0ec;
+  --t2: #9a9a94;
+  --t3: #5a5a56;
+  --border: #2e2e2b;
+  --border2: #3a3a36;
+  --green: #4a9040;
+  --green-dim: #2a4a28;
+  --blue: #3a7ac8;
+  --blue-dim: #1e3a5e;
+  --amber: #c88030;
+  --amber-dim: #4a3018;
+  --red: #c84040;
+  --red-dim: #4a2020;
+  --teal: #2a8a70;
+  --r: 12px;
+  --r-sm: 8px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: var(--bg0);
+  color: var(--t1);
+  font-family: 'Pretendard', -apple-system, sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+/* ── Layout ── */
+#app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+
+#header {
+  padding: 16px 20px 12px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  background: var(--bg0);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.header-row { display: flex; justify-content: space-between; align-items: center; }
+.app-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+.upd-btn {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 6px 12px;
+  font-size: 12px; color: var(--t2); cursor: pointer;
+  display: flex; align-items: center; gap: 5px;
+}
+.upd-btn:active { opacity: .7; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; flex-shrink: 0; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+#content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(70px + var(--safe-bottom));
+}
+
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--bg1);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: var(--safe-bottom);
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 10px 4px 8px; cursor: pointer; background: none; border: none;
+  color: var(--t3); font-size: 10px; gap: 4px; transition: color .15s;
+}
+.nav-btn.active { color: var(--t1); }
+.nav-btn svg { width: 22px; height: 22px; }
+
+/* ── Page ── */
+.page { display: none; padding: 16px 16px 0; }
+.page.active { display: block; }
+
+/* ── Cards ── */
+.card {
+  background: var(--bg1); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 16px;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 13px; font-weight: 500; margin-bottom: 12px; color: var(--t1); }
+.mc {
+  background: var(--bg2); border-radius: var(--r-sm);
+  padding: 12px;
+}
+.ml { font-size: 10px; color: var(--t2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+.mv { font-size: 18px; font-weight: 600; color: var(--t1); }
+.ms { font-size: 11px; color: var(--t2); margin-top: 2px; }
+
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* ── Progress ── */
+.pw { background: var(--bg3); border-radius: 999px; height: 6px; overflow: hidden; margin: 6px 0 3px; }
+.pf { height: 100%; border-radius: 999px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+.fg { background: var(--green); }
+.fb { background: var(--blue); }
+.fa { background: var(--amber); }
+.fr { background: var(--red); }
+.ft { background: var(--teal); }
+
+/* ── Big stat ── */
+.big-stat { font-size: 36px; font-weight: 600; letter-spacing: -1px; line-height: 1; }
+
+/* ── Badges ── */
+.badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 6px; font-weight: 500; }
+.bg-g { background: var(--green-dim); color: #7dcf73; }
+.bg-b { background: var(--blue-dim); color: #7ab4f0; }
+.bg-a { background: var(--amber-dim); color: #f0b070; }
+.bg-r { background: var(--red-dim); color: #f08080; }
+.bg-dim { background: var(--bg3); color: var(--t2); }
+
+/* ── Text colors ── */
+.pos { color: #5ab0f0; }
+.neg { color: #f07070; }
+.muted { color: var(--t2); }
+
+/* ── Divider ── */
+.div { height: 1px; background: var(--border); margin: 14px 0; }
+
+/* ── Forms ── */
+.field { margin-bottom: 12px; }
+.field label { font-size: 11px; color: var(--t2); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+input[type=number], input[type=text], select, textarea {
+  width: 100%; background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); padding: 10px 12px; color: var(--t1);
+  font-size: 14px; font-family: inherit; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+input:focus, select:focus { border-color: var(--blue); }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%235a5a56' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+
+.btn-primary {
+  width: 100%; background: var(--t1); color: var(--bg0);
+  border: none; border-radius: var(--r-sm); padding: 13px;
+  font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.btn-primary:active { opacity: .85; transform: scale(.99); }
+.btn-sm {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--r-sm); padding: 7px 12px;
+  font-size: 12px; color: var(--t2); cursor: pointer; font-family: inherit;
+}
+.btn-sm:active { opacity: .7; }
+.btn-add {
+  width: 100%; background: none; border: 1px dashed var(--border2);
+  border-radius: var(--r-sm); padding: 10px;
+  font-size: 13px; color: var(--t2); cursor: pointer; margin-top: 8px;
+}
+.btn-add:active { background: var(--bg2); }
+.btn-del { background: none; border: none; color: var(--t3); font-size: 18px; padding: 4px 8px; cursor: pointer; line-height: 1; }
+
+/* ── Table-like rows ── */
+.row-item {
+  background: var(--bg2); border-radius: var(--r-sm);
+  padding: 12px; margin-bottom: 8px;
+}
+.row-item-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.row-item-name { font-size: 14px; font-weight: 500; }
+.row-item-ret { font-size: 13px; font-weight: 600; }
+.row-item-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.row-item-field { }
+.row-item-field .lbl { font-size: 10px; color: var(--t2); margin-bottom: 3px; }
+.row-item-field .val { font-size: 13px; font-weight: 500; }
+
+/* ── Section separator ── */
+.section-label {
+  font-size: 10px; font-weight: 600; color: var(--t3);
+  text-transform: uppercase; letter-spacing: .08em;
+  margin: 20px 0 10px; display: flex; align-items: center; gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Inline inputs for invest rows ── */
+.invest-row { background: var(--bg2); border-radius: var(--r-sm); padding: 12px; margin-bottom: 8px; }
+.invest-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.invest-row-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.invest-row-inputs input { font-size: 13px; padding: 8px 10px; }
+.invest-row-prices { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; }
+
+/* ── Alert boxes ── */
+.alert { border-radius: var(--r-sm); padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 8px; }
+.alert-ok { background: var(--green-dim); color: #7dcf73; }
+.alert-warn { background: var(--amber-dim); color: #f0b070; }
+.alert-info { background: var(--blue-dim); color: #7ab4f0; }
+
+/* ── Toast ── */
+#toast {
+  position: fixed; bottom: calc(80px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--bg3); color: var(--t1); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 10px 20px; font-size: 13px;
+  opacity: 0; transition: opacity .2s, transform .2s; z-index: 999; white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── Month row selector ── */
+.month-sel { display: flex; gap: 8px; margin-bottom: 16px; }
+.month-sel select { flex: 1; }
+
+/* ── CF rows ── */
+.cf-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cf-row input:first-child { flex: 1.3; }
+.cf-row input:last-of-type { flex: 1; }
+
+/* ── Milestone row ── */
+.ms-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.ms-row .year-lbl { font-size: 14px; font-weight: 600; min-width: 42px; }
+.ms-row .ms-prog { flex: 1; }
+.ms-row input { width: 90px; text-align: right; font-size: 13px; padding: 6px 8px; }
+
+/* ── FX row ── */
+.fx-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.fx-row label { font-size: 12px; color: var(--t2); white-space: nowrap; }
+.fx-row input { flex: 1; }
+
+/* Scrollable section in nav pages */
+.scroll-inner { }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <div class="header-row">
+      <div class="app-title">경제적 자유 대시보드</div>
+      <button class="upd-btn" onclick="fetchAll()">
+        <span class="live-dot"></span>
+        <span id="upd-label">업데이트</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="content">
+    <!-- ══ DASHBOARD ══ -->
+    <div id="page-dash" class="page active">
+      <div class="card">
+        <div class="ml">경제적 자유 달성률</div>
+        <div class="big-stat" id="d-fi-pct">—</div>
+        <div class="pw"><div class="pf fg" id="d-fi-bar" style="width:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);">
+          <span id="d-fi-cur">현재 —</span><span id="d-fi-goal">목표 —</span>
+        </div>
+      </div>
+
+      <div class="g2" style="margin-bottom:12px;">
+        <div class="mc">
+          <div class="ml">올해 마일스톤</div>
+          <div class="mv" id="d-ms-pct">—</div>
+          <div class="pw"><div class="pf fb" id="d-ms-bar" style="width:0%"></div></div>
+          <div class="ms" id="d-ms-goal">—</div>
+        </div>
+        <div class="mc">
+          <div class="ml">총 순자산</div>
+          <div class="mv" id="d-net">—</div>
+          <div class="ms" id="d-net-debt">부채 —</div>
+        </div>
+      </div>
+
+      <div class="g3" style="margin-bottom:12px;">
+        <div class="mc"><div class="ml">투자 수익률</div><div class="mv" id="d-inv-ret">—</div></div>
+        <div class="mc"><div class="ml">이번달 저축률</div><div class="mv" id="d-sr">—</div></div>
+        <div class="mc"><div class="ml">비상금</div><div class="mv" id="d-ef-badge">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">투자 현황 <span id="d-inv-upd" style="font-size:10px;color:var(--t3);font-weight:400;margin-left:4px;"></span></div>
+        <div class="g3" style="margin-bottom:12px;">
+          <div class="mc"><div class="ml">코인</div><div class="mv" id="d-coin-val">—</div><div class="ms" id="d-coin-ret">—</div></div>
+          <div class="mc"><div class="ml">미국주식</div><div class="mv" id="d-us-val">—</div><div class="ms" id="d-us-ret">—</div></div>
+          <div class="mc"><div class="ml">한국주식</div><div class="mv" id="d-kr-val">—</div><div class="ms" id="d-kr-ret">—</div></div>
+        </div>
+        <div id="d-inv-rows"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">비상금 현황</div>
+        <div id="d-ef-block"><p style="font-size:12px;color:var(--t2);">수입/지출 3개월 이상 입력 시 표시됩니다.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">자산 배분</div>
+        <div id="d-alloc-block"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">이번달 수입/지출</div>
+        <div id="d-cf-block"><p style="font-size:12px;color:var(--t2);">수입/지출 탭에서 입력해주세요.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">연간 목표</div>
+        <div id="d-annual-block"><p style="font-size:12px;color:var(--t2);">설정 탭에서 설정해주세요.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">순자산 히스토리</div>
+        <div style="position:relative;height:140px;"><canvas id="d-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">마일스톤 진행</div>
+        <div id="d-ms-block"><p style="font-size:12px;color:var(--t2);">설정 탭에서 FI 목표를 설정해주세요.</p></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">부채 현황</div>
+        <div id="d-debt-block"><p style="font-size:12px;color:var(--t2);">설정 탭에서 입력해주세요.</p></div>
+      </div>
+    </div>
+
+    <!-- ══ INVEST ══ -->
+    <div id="page-invest" class="page">
+      <div class="card">
+        <div class="g2" style="margin-bottom:12px;">
+          <div class="mc"><div class="ml">총 평가금액</div><div class="mv" id="i-val">—</div></div>
+          <div class="mc"><div class="ml">총 수익률</div><div class="mv" id="i-ret">—</div><div class="ms" id="i-pnl">—</div></div>
+        </div>
+        <div class="fx-row">
+          <label>달러 환율 ₩/$</label>
+          <input type="number" id="usd-rate" value="1380" oninput="recalc()">
+          <button class="btn-sm" onclick="fetchFX()">↻ 환율</button>
+        </div>
+      </div>
+
+      <div class="section-label">코인 <span class="badge bg-a" style="font-size:9px;">CoinGecko 자동</span> <button class="btn-sm" style="margin-left:auto;" onclick="fetchCoins()">↻</button></div>
+      <div id="coin-rows"></div>
+      <button class="btn-add" onclick="addR('coins')">+ 코인 추가</button>
+
+      <div class="section-label">미국 주식 / ETF <span class="badge bg-b" style="font-size:9px;">Yahoo 자동</span> <button class="btn-sm" style="margin-left:auto;" onclick="fetchUS()">↻</button></div>
+      <div id="us-rows"></div>
+      <button class="btn-add" onclick="addR('us')">+ 미국 주식/ETF 추가</button>
+
+      <div class="section-label">한국 주식 <span class="badge bg-dim" style="font-size:9px;">수동 입력</span></div>
+      <div id="kr-rows"></div>
+      <button class="btn-add" onclick="addR('kr')">+ 한국 주식 추가</button>
+
+      <div style="height:16px;"></div>
+      <button class="btn-primary" onclick="saveInv()">저장</button>
+      <div style="height:16px;"></div>
+    </div>
+
+    <!-- ══ CASHFLOW ══ -->
+    <div id="page-cf" class="page">
+      <div class="month-sel">
+        <select id="cf-y"></select>
+        <select id="cf-m"></select>
+        <button class="btn-sm" onclick="snapNW()">스냅샷</button>
+      </div>
+
+      <div class="card" style="margin-bottom:8px;">
+        <div class="card-title">수입</div>
+        <div id="inc-rows"></div>
+        <button class="btn-add" onclick="addCFR('income')">+ 수입 항목 추가</button>
+      </div>
+
+      <div class="card" style="margin-bottom:8px;">
+        <div class="card-title">지출</div>
+        <div id="exp-rows"></div>
+        <button class="btn-add" onclick="addCFR('expense')">+ 지출 항목 추가</button>
+      </div>
+
+      <div class="card">
+        <div class="g3" style="margin-bottom:12px;">
+          <div class="mc"><div class="ml">수입</div><div class="mv" id="cf-inc">—</div></div>
+          <div class="mc"><div class="ml">지출</div><div class="mv" id="cf-exp">—</div></div>
+          <div class="mc"><div class="ml">저축</div><div class="mv" id="cf-sav">—</div></div>
+        </div>
+        <div class="pw"><div class="pf ft" id="cf-sbar" style="width:0%"></div></div>
+        <div style="font-size:11px;color:var(--t2);" id="cf-sr">저축률 —</div>
+      </div>
+
+      <button class="btn-primary" onclick="saveCF()">저장</button>
+
+      <div class="section-label">최근 6개월 추이</div>
+      <div id="cf-hist"></div>
+      <div style="height:16px;"></div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div id="page-settings" class="page">
+
+      <!-- 자산 -->
+      <div class="section-label">자산</div>
+      <div class="card">
+        <div class="field"><label>현금/예적금 (만원)</label><input type="number" id="a-cash" placeholder="0" oninput="updAN()"></div>
+        <div class="field"><label>투자 평가액 (자동)</label><input type="number" id="a-inv" readonly style="opacity:.5;"></div>
+        <div class="field"><label>부동산 (만원)</label><input type="number" id="a-real" placeholder="0" oninput="updAN()"></div>
+        <div class="field"><label>기타 자산 (만원)</label><input type="number" id="a-oth" placeholder="0" oninput="updAN()"></div>
+        <div class="div"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div><div class="ml">순자산</div><div style="font-size:18px;font-weight:600;" id="a-net-disp">—</div></div>
+        </div>
+        <button class="btn-primary" onclick="saveA()">자산 저장</button>
+      </div>
+
+      <!-- 부채 -->
+      <div class="section-label">부채</div>
+      <div id="debt-rows"></div>
+      <button class="btn-add" onclick="addDebt()">+ 부채 추가</button>
+      <div style="height:8px;"></div>
+      <button class="btn-primary" onclick="saveDebt()">부채 저장</button>
+
+      <!-- 자산 배분 목표 -->
+      <div class="section-label">목표 자산 배분</div>
+      <div class="card">
+        <div class="g2">
+          <div class="field"><label>현금 목표 %</label><input type="number" id="al-cash" placeholder="20" oninput="updAllocT()"></div>
+          <div class="field"><label>투자 목표 %</label><input type="number" id="al-inv" placeholder="50" oninput="updAllocT()"></div>
+          <div class="field"><label>부동산 목표 %</label><input type="number" id="al-real" placeholder="30" oninput="updAllocT()"></div>
+          <div class="field"><label>기타 목표 %</label><input type="number" id="al-oth" placeholder="0" oninput="updAllocT()"></div>
+        </div>
+        <div style="font-size:12px;margin-bottom:12px;" id="al-tot-msg">합계: 0%</div>
+        <button class="btn-primary" onclick="saveAlloc()">배분 목표 저장</button>
+      </div>
+
+      <!-- 연간 목표 -->
+      <div class="section-label">연간 목표</div>
+      <div class="card">
+        <div style="margin-bottom:12px;"><select id="ann-y" style="width:120px;"></select></div>
+        <div class="field"><label>목표 저축액 (만원)</label><input type="number" id="ann-sav" placeholder="0"></div>
+        <div class="field"><label>목표 투자 수익률 (%)</label><input type="number" id="ann-ret" placeholder="0"></div>
+        <div class="field"><label>지출 상한선 (만원/년)</label><input type="number" id="ann-exp-lim" placeholder="0"></div>
+        <button class="btn-primary" onclick="saveAnnual()">연간 목표 저장</button>
+      </div>
+
+      <!-- FI 목표 -->
+      <div class="section-label">경제적 자유 목표</div>
+      <div class="card">
+        <div style="display:flex;gap:6px;margin-bottom:14px;">
+          <button class="badge bg-b" id="gm-direct" style="cursor:pointer;padding:6px 12px;font-size:12px;" onclick="setGM('direct',this)">직접 입력</button>
+          <button class="badge bg-dim" id="gm-rule4" style="cursor:pointer;padding:6px 12px;font-size:12px;" onclick="setGM('rule4',this)">연지출 × 25배</button>
+        </div>
+        <div id="g-dir"><div class="field"><label>목표 금액 (만원)</label><input type="number" id="g-dam" placeholder="예: 100000"></div></div>
+        <div id="g-r4" style="display:none;">
+          <div class="field"><label>연간 생활비 (만원)</label><input type="number" id="g-exp" placeholder="예: 4000" oninput="updR4()"></div>
+          <div style="font-size:12px;color:var(--t2);margin-bottom:12px;" id="g-r4c">—</div>
+        </div>
+        <div class="g2">
+          <div class="field"><label>시작 연도</label><input type="number" id="g-sy" value="2026"></div>
+          <div class="field"><label>목표 연도</label><input type="number" id="g-ey" placeholder="2040"></div>
+        </div>
+        <button class="btn-primary" onclick="saveGoal()">FI 목표 저장</button>
+      </div>
+
+      <!-- 마일스톤 -->
+      <div class="section-label">마일스톤 조정</div>
+      <div class="card">
+        <div id="ms-wrap"><p style="font-size:12px;color:var(--t2);">FI 목표를 먼저 저장해주세요.</p></div>
+        <div style="height:12px;"></div>
+        <button class="btn-primary" onclick="saveMS()">마일스톤 저장</button>
+      </div>
+
+      <div style="height:20px;"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="swPage('dash',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      대시보드
+    </button>
+    <button class="nav-btn" onclick="swPage('invest',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      투자
+    </button>
+    <button class="nav-btn" onclick="swPage('cf',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      수입/지출
+    </button>
+    <button class="nav-btn" onclick="swPage('settings',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      설정
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── State ──
+const SK='fi_pwa_v1';
+let S={
+  assets:{cash:0,real:0,oth:0},
+  goal:{mode:'direct',dam:0,exp:0,sy:2026,ey:2040},
+  milestones:[],cashflow:{},
+  coins:[{name:'비트코인',id:'bitcoin',qty:'',buyPrice:'',curPrice:''},{name:'이더리움',id:'ethereum',qty:'',buyPrice:'',curPrice:''}],
+  us:[{name:'',ticker:'',qty:'',buyPrice:'',curPrice:''}],
+  kr:[{name:'',code:'',qty:'',buyPrice:'',curPrice:''}],
+  usdRate:1380,
+  debt:[],alloc:{cash:20,inv:50,real:30,oth:0},annual:{},
+  netHistory:[],lastUpdated:''
+};
+let hChart=null;
+function load(){try{const r=localStorage.getItem(SK);if(r)S=JSON.parse(r);}catch(e){}}
+function persist(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
+
+// ── Utils ──
+function fmt(n){if(n===null||n===undefined||isNaN(n))return'—';const a=Math.abs(n),s=n<0?'-':'';return a>=10000?s+(a/10000).toFixed(1)+'억':s+Math.round(a).toLocaleString()+'만';}
+function fmtP(n,sign=true){return(sign&&n>0?'+':'')+n.toFixed(1)+'%';}
+function pct(a,b){return!b?0:Math.min(100,Math.round(a/b*100));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
+function set(id,v,cls=''){const e=document.getElementById(id);if(!e)return;e.textContent=v;if(cls){e.className=e.className.replace(/\bpos\b|\bneg\b/g,'').trim();if(cls)e.classList.add(cls);}}
+
+// ── Math ──
+function r(){return parseFloat(document.getElementById('usd-rate')?.value)||S.usdRate||1380;}
+function coinV(){return S.coins.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)/10000,0);}
+function coinC(){return S.coins.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)/10000,0);}
+function usV(){return S.us.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)*r()/10000,0);}
+function usC(){return S.us.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)*r()/10000,0);}
+function krV(){return S.kr.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)/10000,0);}
+function krC(){return S.kr.reduce((s,x)=>s+(parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)/10000,0);}
+function invV(){return Math.round(coinV()+usV()+krV());}
+function invC(){return Math.round(coinC()+usC()+krC());}
+function debtT(){return S.debt.reduce((s,d)=>s+(parseFloat(d.bal)||0),0);}
+function grossA(){return(S.assets.cash||0)+(S.assets.real||0)+(S.assets.oth||0)+invV();}
+function netA(){return grossA()-debtT();}
+function goalAmt(){return S.goal.mode==='rule4'?(S.goal.exp||0)*25:(S.goal.dam||0);}
+
+// ── Navigation ──
+function swPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  const m={dash:renderDash,invest:renderInvPage,cf:renderCF,settings:renderSettings};
+  if(m[name])m[name]();
+  document.getElementById('content').scrollTop=0;
+}
+
+// ── Fetch ──
+async function fetchCoins(){
+  const ids=S.coins.map(x=>x.id).filter(Boolean).join(',');
+  if(!ids)return;
+  try{
+    const res=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=krw`);
+    const data=await res.json();
+    S.coins.forEach((x,i)=>{if(x.id&&data[x.id])S.coins[i].curPrice=data[x.id].krw;});
+  }catch(e){}
+}
+async function fetchUS(){
+  for(let i=0;i<S.us.length;i++){
+    const t=S.us[i].ticker;if(!t)continue;
+    try{
+      const res=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${t.toUpperCase()}?interval=1d&range=1d`);
+      const data=await res.json();
+      const p=data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+      if(p)S.us[i].curPrice=p;
+    }catch(e){}
+  }
+}
+async function fetchFX(){
+  try{
+    const res=await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    const data=await res.json();
+    const rv=data?.rates?.KRW;
+    if(rv){S.usdRate=Math.round(rv);const el=document.getElementById('usd-rate');if(el)el.value=S.usdRate;}
+  }catch(e){}
+}
+async function fetchAll(){
+  const lbl=document.getElementById('upd-label');
+  lbl.textContent='조회 중...';
+  await Promise.all([fetchCoins(),fetchUS(),fetchFX()]);
+  S.lastUpdated=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  persist();
+  renderDash();
+  renderInvSummary();
+  lbl.textContent=S.lastUpdated||'업데이트';
+  toast('가격 업데이트 완료 ✓');
+}
+function recalc(){renderInvSummary();updAN();}
+
+// ── Invest Page ──
+function renderInvPage(){renderCoinRows();renderUSRows();renderKRRows();renderInvSummary();}
+
+function renderCoinRows(){
+  document.getElementById('coin-rows').innerHTML=S.coins.map((x,i)=>{
+    const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
+    const cost=Math.round(qty*buy/10000),val=Math.round(qty*cur/10000);
+    const ret=cost&&val?(val-cost)/cost*100:null;
+    return`<div class="invest-row">
+      <div class="invest-row-top">
+        <div>
+          <div class="row-item-name">${x.name||'코인'}</div>
+          <div style="font-size:11px;color:var(--t2);">ID: <input value="${x.id||''}" placeholder="bitcoin" onchange="updI('coins',${i},'id',this.value)" style="background:none;border:none;color:var(--t2);font-size:11px;width:90px;padding:0;outline:none;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="${ret===null?'muted':ret>=0?'pos':'neg'}" style="font-size:14px;font-weight:600;">${ret===null?'—':fmtP(ret)}</span>
+          <button class="btn-del" onclick="delR('coins',${i})">×</button>
+        </div>
+      </div>
+      <div class="invest-row-inputs">
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="비트코인" onchange="updI('coins',${i},'name',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량</div><input type="number" value="${x.qty||''}" placeholder="0" oninput="updI('coins',${i},'qty',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가 (₩)</div><input type="number" value="${x.buyPrice||''}" placeholder="0" oninput="updI('coins',${i},'buyPrice',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">현재가 (₩)</div><div style="font-size:13px;font-weight:500;padding:10px 12px;background:var(--bg3);border-radius:var(--r-sm);">${cur?Math.round(cur).toLocaleString():'—'}</div></div>
+      </div>
+      <div class="invest-row-prices">
+        <span class="muted">매입 ${fmt(cost)}</span>
+        <span style="font-weight:500;">평가 ${fmt(val)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderUSRows(){
+  const rv=r();
+  document.getElementById('us-rows').innerHTML=S.us.map((x,i)=>{
+    const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
+    const cost=Math.round(qty*buy*rv/10000),val=Math.round(qty*cur*rv/10000);
+    const ret=cost&&val?(val-cost)/cost*100:null;
+    return`<div class="invest-row">
+      <div class="invest-row-top">
+        <div><div class="row-item-name">${x.name||x.ticker||'미국주식'}</div><div style="font-size:11px;color:var(--t2);">현재가: ${cur?'$'+cur.toFixed(2):'—'}</div></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="${ret===null?'muted':ret>=0?'pos':'neg'}" style="font-size:14px;font-weight:600;">${ret===null?'—':fmtP(ret)}</span>
+          <button class="btn-del" onclick="delR('us',${i})">×</button>
+        </div>
+      </div>
+      <div class="invest-row-inputs">
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="Apple" onchange="updI('us',${i},'name',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">티커</div><input value="${x.ticker||''}" placeholder="AAPL" onchange="updI('us',${i},'ticker',this.value.toUpperCase())" style="text-transform:uppercase;"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" value="${x.qty||''}" placeholder="0" oninput="updI('us',${i},'qty',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">매입가($)</div><input type="number" value="${x.buyPrice||''}" placeholder="0" oninput="updI('us',${i},'buyPrice',this.value)"></div>
+      </div>
+      <div class="invest-row-prices">
+        <span class="muted">매입 ${fmt(cost)}</span>
+        <span style="font-weight:500;">평가 ${fmt(val)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderKRRows(){
+  document.getElementById('kr-rows').innerHTML=S.kr.map((x,i)=>{
+    const qty=parseFloat(x.qty)||0,buy=parseFloat(x.buyPrice)||0,cur=parseFloat(x.curPrice)||0;
+    const cost=Math.round(qty*buy/10000),val=Math.round(qty*cur/10000);
+    const ret=cost&&val?(val-cost)/cost*100:null;
+    return`<div class="invest-row">
+      <div class="invest-row-top">
+        <div><div class="row-item-name">${x.name||'한국주식'}</div><div style="font-size:11px;color:var(--t2);">${x.code||'종목코드'}</div></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="${ret===null?'muted':ret>=0?'pos':'neg'}" style="font-size:14px;font-weight:600;">${ret===null?'—':fmtP(ret)}</span>
+          <button class="btn-del" onclick="delR('kr',${i})">×</button>
+        </div>
+      </div>
+      <div class="invest-row-inputs">
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목명</div><input value="${x.name||''}" placeholder="삼성전자" onchange="updI('kr',${i},'name',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종목코드</div><input value="${x.code||''}" placeholder="005930" onchange="updI('kr',${i},'code',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">수량(주)</div><input type="number" value="${x.qty||''}" placeholder="0" oninput="updI('kr',${i},'qty',this.value)"></div>
+        <div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">현재가(₩) 직접입력</div><input type="number" value="${x.curPrice||''}" placeholder="0" oninput="updI('kr',${i},'curPrice',this.value)"></div>
+      </div>
+      <div class="invest-row-prices">
+        <span class="muted">매입가 ${buy?buy.toLocaleString()+'원':'—'} | 매입 ${fmt(cost)}</span>
+        <span style="font-weight:500;">평가 ${fmt(val)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderInvSummary(){
+  const cv=Math.round(coinV()),cc=Math.round(coinC());
+  const uv=Math.round(usV()),uc=Math.round(usC());
+  const kv=Math.round(krV()),kc=Math.round(krC());
+  const tv=invV(),tc=invC(),pnl=tv-tc;
+  const ret=tc?pnl/tc*100:null;
+  set('i-val',fmt(tv));
+  const re=document.getElementById('i-ret');if(re){re.textContent=ret!==null?fmtP(ret):'—';re.className='mv'+(ret>0?' pos':ret<0?' neg':'');}
+  set('i-pnl',ret!==null?(pnl>=0?'+':'')+fmt(pnl):'—');
+
+  const setCat=(pfx,v,c)=>{
+    const rr=c&&v?(v-c)/c*100:null;
+    set(`d-${pfx}-val`,fmt(v));
+    const el=document.getElementById(`d-${pfx}-ret`);
+    if(el){el.textContent=rr!==null?fmtP(rr):'—';el.className='ms'+(rr>0?' pos':rr<0?' neg':'');}
+  };
+  setCat('coin',cv,cc);setCat('us',uv,uc);setCat('kr',kv,kc);
+  const dr=document.getElementById('d-inv-ret');
+  if(dr){dr.textContent=ret!==null?fmtP(ret):'—';dr.className='mv'+(ret>0?' pos':ret<0?' neg':'');}
+  const ai=document.getElementById('a-inv');if(ai)ai.value=tv||'';
+  updAN();
+}
+
+function updI(arr,i,f,v){S[arr][i][f]=v;renderInvSummary();if(arr==='coins')renderCoinRows();else if(arr==='us')renderUSRows();else renderKRRows();}
+function addR(type){if(type==='coins')S.coins.push({name:'',id:'',qty:'',buyPrice:'',curPrice:''});else if(type==='us')S.us.push({name:'',ticker:'',qty:'',buyPrice:'',curPrice:''});else S.kr.push({name:'',code:'',qty:'',buyPrice:'',curPrice:''});renderInvPage();}
+function delR(arr,i){S[arr].splice(i,1);renderInvPage();}
+function saveInv(){S.usdRate=parseFloat(document.getElementById('usd-rate')?.value)||1380;persist();toast('투자 종목 저장 완료 ✓');}
+
+// ── Dashboard ──
+function renderDash(){
+  const net=netA(),goal=goalAmt(),p=pct(net,goal);
+  set('d-fi-pct',goal?p+'%':'—');
+  document.getElementById('d-fi-bar').style.width=p+'%';
+  set('d-fi-cur','현재 '+fmt(net));set('d-fi-goal','목표 '+fmt(goal));
+  set('d-net',fmt(net));set('d-net-debt','부채 '+fmt(debtT()));
+  const curY=new Date().getFullYear();
+  const ym=S.milestones.find(m=>m.year===curY);
+  const yp=pct(net,ym?ym.target:0);
+  set('d-ms-pct',ym?yp+'%':'—');
+  document.getElementById('d-ms-bar').style.width=yp+'%';
+  set('d-ms-goal',ym?'목표 '+fmt(ym.target):'—');
+  if(S.lastUpdated)set('d-inv-upd',S.lastUpdated);
+  renderInvSummary();
+
+  // 투자 리스트
+  const allR=[
+    ...S.coins.filter(x=>x.name||x.id).map(x=>({name:x.name||x.id,cat:'코인',cost:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)/10000),val:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)/10000)})),
+    ...S.us.filter(x=>x.name||x.ticker).map(x=>({name:x.name||x.ticker,cat:'미국',cost:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)*r()/10000),val:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)*r()/10000)})),
+    ...S.kr.filter(x=>x.name).map(x=>({name:x.name,cat:'한국',cost:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.buyPrice)||0)/10000),val:Math.round((parseFloat(x.qty)||0)*(parseFloat(x.curPrice)||0)/10000)})),
+  ];
+  document.getElementById('d-inv-rows').innerHTML=allR.length?allR.map(x=>{const rr=x.cost&&x.val?(x.val-x.cost)/x.cost*100:null;return`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><div><div style="font-size:13px;font-weight:500;">${x.name}</div><div style="font-size:11px;color:var(--t2);">${x.cat} · 매입 ${fmt(x.cost)}</div></div><div style="text-align:right;"><div style="font-size:13px;font-weight:500;">${fmt(x.val)}</div><div class="${rr===null?'':rr>=0?'pos':'neg'}" style="font-size:11px;">${rr===null?'—':fmtP(rr)}</div></div></div>`;}).join(''):'<p style="font-size:12px;color:var(--t2);">투자 탭에서 종목을 입력해주세요.</p>';
+
+  // 비상금
+  const mkeys=Object.keys(S.cashflow).sort().reverse().slice(0,3);
+  const avgExp=mkeys.length?mkeys.reduce((s,k)=>{const d=S.cashflow[k];return s+(d.expense||[]).reduce((a,x)=>a+(parseFloat(x.amt)||0),0);},0)/mkeys.length:0;
+  const cash=S.assets.cash||0;
+  const efBadge=document.getElementById('d-ef-badge');
+  if(efBadge){efBadge.textContent=avgExp?(cash>=avgExp*6?'충족':'부족'):'—';efBadge.className='mv'+(avgExp&&cash<avgExp*3?' neg':avgExp&&cash<avgExp*6?'':' pos');}
+  const efEl=document.getElementById('d-ef-block');
+  if(avgExp){const t3=avgExp*3,t6=avgExp*6,ep=pct(cash,t6);const cls=cash>=t6?'alert-ok':'alert-warn';const msg=cash>=t6?`현금 ${fmt(cash)} — 약 ${Math.floor(cash/avgExp)}개월치 커버 가능`:cash>=t3?`6개월치까지 ${fmt(t6-cash)} 추가 필요`:`최소 3개월치 비상금 ${fmt(t3)} 권장`;efEl.innerHTML=`<div class="alert ${cls}">${msg}</div><div class="pw"><div class="pf ${cash>=t6?'fg':cash>=t3?'fa':'fr'}" style="width:${ep}%"></div></div><div style="font-size:10px;color:var(--t2);margin-top:2px;">${ep}% (6개월 기준)</div>`;}
+  else efEl.innerHTML='<p style="font-size:12px;color:var(--t2);">수입/지출 3개월 이상 입력 시 표시됩니다.</p>';
+
+  // 배분
+  const gross=grossA();
+  const aItems=[{l:'현금',v:cash,g:S.alloc.cash},{l:'투자',v:invV(),g:S.alloc.inv},{l:'부동산',v:S.assets.real||0,g:S.alloc.real},{l:'기타',v:S.assets.oth||0,g:S.alloc.oth}];
+  document.getElementById('d-alloc-block').innerHTML=aItems.map(it=>{const cur=gross?Math.round(it.v/gross*100):0;const diff=cur-it.g;return`<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>${it.l}</span><span style="color:var(--t2);">현재 ${cur}% / 목표 ${it.g}% <span class="${diff>5?'neg':diff<-5?'pos':''}">(${diff>0?'+':''}${diff}%)</span></span></div><div class="pw" style="margin:0;"><div class="pf fb" style="width:${Math.min(100,cur)}%"></div></div></div>`;}).join('');
+
+  // CF
+  const now=new Date();const mkey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');const md=S.cashflow[mkey];
+  const cfEl=document.getElementById('d-cf-block');
+  if(md){const inc=(md.income||[]).reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const exp=(md.expense||[]).reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const sav=inc-exp;const sr=inc?Math.round(sav/inc*100):0;set('d-sr',inc?sr+'%':'—');cfEl.innerHTML=`<div class="g3" style="margin-bottom:10px;"><div class="mc"><div class="ml">수입</div><div class="mv">${fmt(inc)}</div></div><div class="mc"><div class="ml">지출</div><div class="mv">${fmt(exp)}</div></div><div class="mc"><div class="ml">저축</div><div class="mv ${sav>=0?'pos':'neg'}">${fmt(sav)}</div></div></div><div class="pw" style="margin:0;"><div class="pf ft" style="width:${Math.max(0,sr)}%"></div></div><div style="font-size:11px;color:var(--t2);margin-top:2px;">저축률 ${sr}%</div>`;}else set('d-sr','—');
+
+  // 연간 목표
+  const ag=S.annual[curY+''];const annEl=document.getElementById('d-annual-block');
+  if(ag&&(ag.sav||ag.expLim)){const savK=Object.keys(S.cashflow).filter(k=>k.startsWith(curY+''));const totSav=savK.reduce((s,k)=>{const d=S.cashflow[k];return s+(d.income||[]).reduce((a,x)=>a+(parseFloat(x.amt)||0),0)-(d.expense||[]).reduce((a,x)=>a+(parseFloat(x.amt)||0),0);},0);const totExp=savK.reduce((s,k)=>{const d=S.cashflow[k];return s+(d.expense||[]).reduce((a,x)=>a+(parseFloat(x.amt)||0),0);},0);annEl.innerHTML=(ag.sav?`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>연간 저축</span><span>${fmt(totSav)} / ${fmt(ag.sav)} (${pct(totSav,ag.sav)}%)</span></div><div class="pw" style="margin:0 0 10px;"><div class="pf fg" style="width:${pct(totSav,ag.sav)}%"></div></div>`:'')+(ag.expLim?`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span>연간 지출</span><span>${fmt(totExp)} / ${fmt(ag.expLim)} (${pct(totExp,ag.expLim)}%)</span></div><div class="pw" style="margin:0;"><div class="pf ${totExp>ag.expLim?'fr':'fa'}" style="width:${Math.min(100,pct(totExp,ag.expLim))}%"></div></div>`:'');}else annEl.innerHTML='<p style="font-size:12px;color:var(--t2);">설정 탭에서 연간 목표를 입력해주세요.</p>';
+
+  // 히스토리 차트
+  const hist=S.netHistory.slice(-12);const cw=document.getElementById('d-chart');
+  if(hist.length>1&&cw){if(hChart){hChart.destroy();hChart=null;}hChart=new Chart(cw.getContext('2d'),{type:'line',data:{labels:hist.map(h=>h.key),datasets:[{label:'순자산',data:hist.map(h=>h.net),borderColor:'#3a7ac8',backgroundColor:'rgba(58,122,200,0.08)',borderWidth:2,pointRadius:3,fill:true,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'순자산: '+fmt(c.raw)}}},scales:{x:{ticks:{font:{size:9},color:'#5a5a56'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#5a5a56',callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,.04)'}}}}});}
+  else if(cw)cw.parentElement.innerHTML='<p style="font-size:11px;color:var(--t2);">수입/지출 탭 → 스냅샷 버튼을 2회 이상 눌러야 그래프가 표시됩니다.</p>';
+
+  // 마일스톤
+  const showMS=S.milestones.filter(m=>m.year>=curY-1&&m.year<=curY+3);
+  const msEl=document.getElementById('d-ms-block');
+  if(!showMS.length)msEl.innerHTML='<p style="font-size:12px;color:var(--t2);">설정 탭에서 FI 목표를 입력해주세요.</p>';
+  else msEl.innerHTML=showMS.map(m=>{const p2=pct(net,m.target);const done=net>=m.target;const cur2=m.year===curY;return`<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span style="font-weight:500;">${m.year}년 <span class="badge ${done?'bg-g':cur2?'bg-b':'bg-dim'}">${done?'달성':cur2?'진행중':'예정'}</span></span><span style="color:var(--t2);">${fmt(m.target)}</span></div><div class="pw" style="margin:0;"><div class="pf ${done?'fg':cur2?'fb':'fa'}" style="width:${p2}%"></div></div><div style="text-align:right;font-size:10px;color:var(--t2);margin-top:2px;">${p2}%</div></div>`;}).join('');
+
+  // 부채
+  const dtEl=document.getElementById('d-debt-block');
+  if(!S.debt.length)dtEl.innerHTML='<p style="font-size:12px;color:var(--t2);">설정 탭에서 부채를 입력해주세요.</p>';
+  else dtEl.innerHTML=S.debt.map(d=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);"><div><div style="font-size:13px;font-weight:500;">${d.type||'—'} <span style="color:var(--t2);font-weight:400;font-size:11px;">${d.bank||''}</span></div><div style="font-size:11px;color:var(--t2);">금리 ${d.rate||'—'}% · 월상환 ${fmt(parseFloat(d.monthly)||0)}</div></div><div style="font-size:14px;font-weight:600;color:var(--red);">${fmt(parseFloat(d.bal)||0)}</div></div>`).join('');
+}
+
+// ── Cashflow ──
+function initCFSel(){const ye=document.getElementById('cf-y'),me=document.getElementById('cf-m');const now=new Date();ye.innerHTML='';for(let y=now.getFullYear()-2;y<=now.getFullYear()+1;y++)ye.innerHTML+=`<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}년</option>`;me.innerHTML='';for(let m=1;m<=12;m++)me.innerHTML+=`<option value="${String(m).padStart(2,'0')}" ${m===now.getMonth()+1?'selected':''}>${m}월</option>`;ye.onchange=me.onchange=renderCF;}
+function cfKey(){return document.getElementById('cf-y').value+'-'+document.getElementById('cf-m').value;}
+function renderCF(){const k=cfKey();const d=S.cashflow[k]||{income:[{name:'급여',amt:''}],expense:[{name:'식비',amt:''},{name:'주거',amt:''},{name:'교통',amt:''}]};renderCFR('income',d.income);renderCFR('expense',d.expense);calcCF();}
+function renderCFR(type,rows){document.getElementById(type==='income'?'inc-rows':'exp-rows').innerHTML=rows.map((x,i)=>`<div class="cf-row"><input type="text" value="${x.name||''}" placeholder="항목명" onchange="calcCF()"><input type="number" value="${x.amt||''}" placeholder="금액(만)" oninput="calcCF()"><button class="btn-del" onclick="delCFR('${type}',${i})">×</button></div>`).join('');}
+function addCFR(type){const k=cfKey();if(!S.cashflow[k])S.cashflow[k]={income:[],expense:[]};S.cashflow[k][type].push({name:'',amt:''});renderCFR(type,S.cashflow[k][type]);calcCF();}
+function delCFR(type,i){const k=cfKey();if(S.cashflow[k])S.cashflow[k][type].splice(i,1);const el=document.getElementById(type==='income'?'inc-rows':'exp-rows');const rows=[];el.querySelectorAll('.cf-row').forEach(row=>{const ins=row.querySelectorAll('input');rows.push({name:ins[0].value,amt:parseFloat(ins[1].value)||0});});renderCFR(type,rows);calcCF();}
+function getCFR(type){const rows=[];document.getElementById(type==='income'?'inc-rows':'exp-rows').querySelectorAll('.cf-row').forEach(row=>{const ins=row.querySelectorAll('input');rows.push({name:ins[0].value,amt:parseFloat(ins[1].value)||0});});return rows;}
+function calcCF(){const inc=getCFR('income').reduce((s,x)=>s+x.amt,0);const exp=getCFR('expense').reduce((s,x)=>s+x.amt,0);const sav=inc-exp;const sr=inc?Math.round(sav/inc*100):0;set('cf-inc',fmt(inc));set('cf-exp',fmt(exp));set('cf-sav',fmt(sav));document.getElementById('cf-sbar').style.width=Math.max(0,sr)+'%';set('cf-sr','저축률 '+sr+'%');renderCFHist();}
+function saveCF(){const k=cfKey();S.cashflow[k]={income:getCFR('income'),expense:getCFR('expense')};persist();renderCFHist();toast('저장 완료 ✓');}
+function renderCFHist(){const el=document.getElementById('cf-hist');const keys=Object.keys(S.cashflow).sort().reverse().slice(0,6);if(!keys.length){el.innerHTML='<p style="font-size:12px;color:var(--t2);">아직 저장된 데이터가 없습니다.</p>';return;}el.innerHTML=keys.map(k=>{const d=S.cashflow[k];const inc=(d.income||[]).reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const exp=(d.expense||[]).reduce((s,x)=>s+(parseFloat(x.amt)||0),0);const sav=inc-exp;const sr=inc?Math.round(sav/inc*100):0;const cls=sr>=50?'fg':sr>=30?'ft':sr>=10?'fa':'fr';return`<div class="card" style="margin-bottom:8px;padding:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;"><span style="font-weight:500;">${k}</span><span class="${sav>=0?'pos':'neg'}">${fmtP(sr,false)}</span></div><div class="pw" style="margin:0;"><div class="pf ${cls}" style="width:${Math.max(0,sr)}%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-top:3px;"><span>수입 ${fmt(inc)}</span><span>지출 ${fmt(exp)}</span><span>저축 ${fmt(sav)}</span></div></div>`;}).join('');}
+function snapNW(){const key=cfKey();const entry={key,net:netA()};const idx=S.netHistory.findIndex(h=>h.key===key);if(idx>=0)S.netHistory[idx]=entry;else S.netHistory.push(entry);S.netHistory.sort((a,b)=>a.key.localeCompare(b.key));persist();toast(`${key} 순자산 ${fmt(netA())} 스냅샷 저장 ✓`);}
+
+// ── Settings ──
+function renderSettings(){
+  document.getElementById('a-cash').value=S.assets.cash||'';
+  document.getElementById('a-real').value=S.assets.real||'';
+  document.getElementById('a-oth').value=S.assets.oth||'';
+  document.getElementById('a-inv').value=invV()||'';
+  updAN();
+  renderDebtRows();
+  document.getElementById('al-cash').value=S.alloc.cash||20;
+  document.getElementById('al-inv').value=S.alloc.inv||50;
+  document.getElementById('al-real').value=S.alloc.real||30;
+  document.getElementById('al-oth').value=S.alloc.oth||0;
+  updAllocT();
+  const annY=document.getElementById('ann-y').value;
+  const ag=S.annual[annY]||{};
+  document.getElementById('ann-sav').value=ag.sav||'';
+  document.getElementById('ann-ret').value=ag.ret||'';
+  document.getElementById('ann-exp-lim').value=ag.expLim||'';
+  document.getElementById('g-dam').value=S.goal.dam||'';
+  document.getElementById('g-exp').value=S.goal.exp||'';
+  document.getElementById('g-sy').value=S.goal.sy||2026;
+  document.getElementById('g-ey').value=S.goal.ey||2040;
+  renderMSEdit();
+}
+function updAN(){const cash=parseFloat(document.getElementById('a-cash')?.value)||0;const real=parseFloat(document.getElementById('a-real')?.value)||0;const oth=parseFloat(document.getElementById('a-oth')?.value)||0;const inv=invV();const debt=debtT();const el=document.getElementById('a-net-disp');if(el)el.textContent=fmt(cash+real+oth+inv-debt)+'만원';}
+function saveA(){S.assets.cash=parseFloat(document.getElementById('a-cash').value)||0;S.assets.real=parseFloat(document.getElementById('a-real').value)||0;S.assets.oth=parseFloat(document.getElementById('a-oth').value)||0;persist();toast('자산 저장 완료 ✓');}
+
+function renderDebtRows(){document.getElementById('debt-rows').innerHTML=S.debt.map((d,i)=>`<div class="invest-row"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-size:14px;font-weight:500;">${d.type||'부채'}</div><button class="btn-del" onclick="delDebt(${i})">×</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">종류</div><input value="${d.type||''}" placeholder="주담대" onchange="updDebt(${i},'type',this.value)"></div><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">금융기관</div><input value="${d.bank||''}" placeholder="은행명" onchange="updDebt(${i},'bank',this.value)"></div><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">잔액(만)</div><input type="number" value="${d.bal||''}" placeholder="0" oninput="updDebt(${i},'bal',this.value)"></div><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">금리(%)</div><input type="number" value="${d.rate||''}" placeholder="3.5" oninput="updDebt(${i},'rate',this.value)"></div><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">월상환(만)</div><input type="number" value="${d.monthly||''}" placeholder="0" oninput="updDebt(${i},'monthly',this.value)"></div><div><div style="font-size:10px;color:var(--t2);margin-bottom:4px;">만기</div><input value="${d.due||''}" placeholder="2030-01" onchange="updDebt(${i},'due',this.value)"></div></div></div>`).join('');}
+function updDebt(i,f,v){S.debt[i][f]=v;}
+function addDebt(){S.debt.push({type:'',bank:'',bal:'',rate:'',monthly:'',due:''});renderDebtRows();}
+function delDebt(i){S.debt.splice(i,1);renderDebtRows();}
+function saveDebt(){persist();toast('부채 저장 완료 ✓');updAN();}
+
+function updAllocT(){const t=['al-cash','al-inv','al-real','al-oth'].reduce((s,id)=>s+(parseFloat(document.getElementById(id).value)||0),0);const m=document.getElementById('al-tot-msg');if(m){m.textContent='합계: '+Math.round(t)+'%';m.style.color=Math.round(t)===100?'#4a9040':'#c84040';}}
+function saveAlloc(){S.alloc.cash=parseFloat(document.getElementById('al-cash').value)||0;S.alloc.inv=parseFloat(document.getElementById('al-inv').value)||0;S.alloc.real=parseFloat(document.getElementById('al-real').value)||0;S.alloc.oth=parseFloat(document.getElementById('al-oth').value)||0;persist();toast('자산 배분 저장 완료 ✓');}
+
+function initAnnSel(){const ye=document.getElementById('ann-y');const now=new Date();ye.innerHTML='';for(let y=now.getFullYear()-1;y<=now.getFullYear()+2;y++)ye.innerHTML+=`<option value="${y}" ${y===now.getFullYear()?'selected':''}>${y}년</option>`;}
+function saveAnnual(){const y=document.getElementById('ann-y').value;S.annual[y]={sav:parseFloat(document.getElementById('ann-sav').value)||0,ret:parseFloat(document.getElementById('ann-ret').value)||0,expLim:parseFloat(document.getElementById('ann-exp-lim').value)||0};persist();toast('연간 목표 저장 완료 ✓');}
+
+function setGM(mode,btn){S.goal.mode=mode;document.querySelectorAll('[id^=gm-]').forEach(b=>{b.className='badge bg-dim';b.style.cursor='pointer';b.style.padding='6px 12px';b.style.fontSize='12px';});btn.className='badge bg-b';btn.style.cursor='pointer';btn.style.padding='6px 12px';btn.style.fontSize='12px';document.getElementById('g-dir').style.display=mode==='direct'?'':'none';document.getElementById('g-r4').style.display=mode==='rule4'?'':'none';}
+function updR4(){const v=parseFloat(document.getElementById('g-exp').value)||0;set('g-r4c',v?'목표: '+fmt(v*25):'—');}
+function saveGoal(){S.goal.dam=parseFloat(document.getElementById('g-dam').value)||0;S.goal.exp=parseFloat(document.getElementById('g-exp').value)||0;S.goal.sy=parseInt(document.getElementById('g-sy').value)||2026;S.goal.ey=parseInt(document.getElementById('g-ey').value)||2040;genMS();persist();renderMSEdit();toast('FI 목표 저장 완료 ✓');}
+function genMS(){const{sy,ey}=S.goal;const total=goalAmt();const net=netA();const years=ey-sy;if(!total||years<=0)return;const remain=Math.max(0,total-net);S.milestones=[];for(let y=sy;y<=ey;y++){const f=(y-sy+1)/years;S.milestones.push({year:y,target:Math.round(net+remain*Math.pow(f,0.85))});}}
+function saveMS(){document.querySelectorAll('.msi').forEach(inp=>{const m=S.milestones.find(x=>x.year===parseInt(inp.dataset.year));if(m)m.target=parseFloat(inp.value)||0;});persist();toast('마일스톤 저장 완료 ✓');}
+function renderMSEdit(){const wrap=document.getElementById('ms-wrap');if(!wrap)return;if(!S.milestones.length){wrap.innerHTML='<p style="font-size:12px;color:var(--t2);">FI 목표를 먼저 저장해주세요.</p>';return;}const net=netA();wrap.innerHTML=S.milestones.map(m=>{const p2=pct(net,m.target);const done=net>=m.target;const cur=m.year===new Date().getFullYear();return`<div class="ms-row"><span class="year-lbl">${m.year}</span><div class="ms-prog"><div class="pw" style="margin:0 0 2px;"><div class="pf ${done?'fg':cur?'fb':'fa'}" style="width:${p2}%"></div></div><div style="font-size:10px;color:var(--t2);">${p2}%</div></div><input type="number" class="msi" data-year="${m.year}" value="${m.target}" min="0"><span class="badge ${done?'bg-g':cur?'bg-b':'bg-dim'}">${done?'달성':cur?'진행':'예정'}</span></div>`;}).join('');}
+
+// ── Init ──
+function initGoalUI(){document.getElementById('g-dam').value=S.goal.dam||'';document.getElementById('g-exp').value=S.goal.exp||'';document.getElementById('g-sy').value=S.goal.sy||2026;document.getElementById('g-ey').value=S.goal.ey||2040;setGM(S.goal.mode||'direct',document.getElementById('gm-'+(S.goal.mode||'direct')));}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+
+load();
+initCFSel();
+initAnnSel();
+initGoalUI();
+document.getElementById('usd-rate').value=S.usdRate||1380;
+if(S.lastUpdated)document.getElementById('upd-label').textContent=S.lastUpdated;
+renderDash();
+</script>
+</body>
+</html>
